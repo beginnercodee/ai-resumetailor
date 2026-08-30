@@ -104,14 +104,14 @@ export default function ResultContent({
             <div ref={resumeRef} className="font-sans text-sm md:text-base text-gray-800">
               <ReactMarkdown
                 components={{
-                  h1: ({node, ...props}) => <h1 className="text-3xl font-extrabold text-[#1e3a8a] border-b-2 border-slate-200 pb-2 mb-4 mt-6 tracking-wide" {...props} />,
-                  h2: ({node, ...props}) => <h2 className="text-xl font-bold text-[#1e40af] border-b border-slate-200 pb-1 mb-3 mt-5 tracking-wide" {...props} />,
-                  h3: ({node, ...props}) => <h3 className="text-lg font-bold text-gray-900 mb-2 mt-4" {...props} />,
-                  ul: ({node, ...props}) => <ul className="list-disc pl-5 mb-4 space-y-1 text-gray-700" {...props} />,
-                  ol: ({node, ...props}) => <ol className="list-decimal pl-5 mb-4 space-y-1 text-gray-700" {...props} />,
-                  li: ({node, ...props}) => <li className="pl-1" {...props} />,
-                  p: ({node, ...props}) => <p className="mb-3 leading-relaxed text-gray-800" {...props} />,
-                  strong: ({node, ...props}) => <strong className="font-bold text-gray-900" {...props} />
+                  h1: ({ ...props }) => <h1 className="text-3xl font-extrabold text-[#1e3a8a] border-b-2 border-slate-200 pb-2 mb-4 mt-6 tracking-wide" {...props} />,
+                  h2: ({ ...props }) => <h2 className="text-xl font-bold text-[#1e40af] border-b border-slate-200 pb-1 mb-3 mt-5 tracking-wide" {...props} />,
+                  h3: ({ ...props }) => <h3 className="text-lg font-bold text-gray-900 mb-2 mt-4" {...props} />,
+                  ul: ({ ...props }) => <ul className="list-disc pl-5 mb-4 space-y-1 text-gray-700" {...props} />,
+                  ol: ({ ...props }) => <ol className="list-decimal pl-5 mb-4 space-y-1 text-gray-700" {...props} />,
+                  li: ({ ...props }) => <li className="pl-1" {...props} />,
+                  p: ({ ...props }) => <p className="mb-3 leading-relaxed text-gray-800" {...props} />,
+                  strong: ({ ...props }) => <strong className="font-bold text-gray-900" {...props} />
                 }}
               >
                 {result}

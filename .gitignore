@@ -24,11 +24,16 @@
 .DS_Store
 *.pem
 
-# debug
+# debug and logs
+*.log
+*.log*
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
+*.txt
+*.html
+*.pdf
 
 # env files (can opt-in for committing if needed)
 .env*

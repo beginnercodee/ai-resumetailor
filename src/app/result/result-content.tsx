@@ -57,27 +57,50 @@ export default function ResultContent({
   }, [loading, result, error, play]);
 
   const handleDownloadPdf = async () => {
-    if (!result || !resumeRef.current || isDownloadingPdf) return;
+    if (!result || isDownloadingPdf) return;
     setIsDownloadingPdf(true);
     setPdfError(null);
 
     try {
-      const html2pdfModule = await import("html2pdf.js");
-      const html2pdf = html2pdfModule.default;
+      // 1. Fetch structured PDF from backend API
+      const response = await fetch("/api/generate-pdf", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: result,
+          title: "Tailored Resume",
+        }),
+      });
 
-      const element = resumeRef.current;
-      const opt = {
-        margin: [12, 12, 12, 12],
-        filename: "Tailored_Resume.pdf",
-        image: { type: "jpeg" as const, quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true, logging: false },
-        jsPDF: { unit: "mm" as const, format: "a4" as const, orientation: "portrait" as const },
-      };
+      if (response.ok) {
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "Tailored_Resume.pdf";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+        return;
+      }
 
-      await html2pdf().set(opt).from(element).save();
+      // 2. Fallback to client-side html2pdf if API returns error
+      if (resumeRef.current) {
+        const html2pdfModule = await import("html2pdf.js");
+        const html2pdf = html2pdfModule.default;
+        const opt = {
+          margin: [10, 10, 10, 10],
+          filename: "Tailored_Resume.pdf",
+          image: { type: "jpeg" as const, quality: 0.98 },
+          html2canvas: { scale: 2, useCORS: true, logging: false, backgroundColor: "#ffffff" },
+          jsPDF: { unit: "mm" as const, format: "a4" as const, orientation: "portrait" as const },
+        };
+        await html2pdf().set(opt).from(resumeRef.current).save();
+      }
     } catch (err) {
       console.error("PDF download error:", err);
-      setPdfError("Failed to generate PDF download. You can still use the Copy button above.");
+      setPdfError("Failed to generate PDF download. You can still use the Copy Markdown button.");
     } finally {
       setIsDownloadingPdf(false);
     }

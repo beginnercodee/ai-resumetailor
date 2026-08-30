@@ -1,122 +1,139 @@
-// app/api/tailor/route.ts
 import { NextResponse } from 'next/server';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 
-const genAI = new GoogleGenerativeAI(process.env.GOOGLE_API_KEY!);
+// Runtime configuration
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 
 export async function POST(req: Request) {
   try {
-    const { job, resume } = await req.json();
+    const body = await req.json().catch(() => ({}));
+    const { job, resume } = body;
 
-    // Validate required fields
-    if (!job || !resume) {
+    // 1. Validate required fields
+    if (!job || !resume || typeof job !== 'string' || typeof resume !== 'string' || !job.trim() || !resume.trim()) {
       return NextResponse.json(
-        { error: 'Job description and resume are required' },
+        {
+          error: 'Bad Request',
+          details: 'Both job description and resume content are required.',
+        },
         { status: 400 }
       );
     }
 
-    // Validate API key
-    if (!process.env.GOOGLE_API_KEY) {
-      console.error('❌ GOOGLE_API_KEY is not set');
+    // 2. Validate API key
+    const apiKey = process.env.GOOGLE_API_KEY;
+    if (!apiKey) {
+      console.error('❌ GOOGLE_API_KEY is missing from environment variables.');
       return NextResponse.json(
-        { error: 'API configuration error' },
+        {
+          error: 'Configuration Error',
+          details: 'GOOGLE_API_KEY is not configured on the server. Please add it to your Vercel / environment settings.',
+        },
         { status: 500 }
       );
     }
 
-    // Estimate token count (roughly 1 token ≈ 4 characters for English)
-    // Free tier has limits, so truncate if needed
-    const MAX_JOB_CHARS = 2000; // ~500 tokens
-    const MAX_RESUME_CHARS = 3000; // ~750 tokens
-    
-    const truncatedJob = job.length > MAX_JOB_CHARS 
-      ? job.substring(0, MAX_JOB_CHARS) + "...[truncated]" 
+    // 3. Estimate token count and truncate if oversized to protect free tier
+    const MAX_JOB_CHARS = 4000;
+    const MAX_RESUME_CHARS = 6000;
+
+    const trimmedJob = job.length > MAX_JOB_CHARS
+      ? job.substring(0, MAX_JOB_CHARS) + "\n...[truncated for length]"
       : job;
-    const truncatedResume = resume.length > MAX_RESUME_CHARS 
-      ? resume.substring(0, MAX_RESUME_CHARS) + "...[truncated]" 
+
+    const trimmedResume = resume.length > MAX_RESUME_CHARS
+      ? resume.substring(0, MAX_RESUME_CHARS) + "\n...[truncated for length]"
       : resume;
 
-    console.log("🔎 Input sizes:", {
-      jobOriginal: job.length,
-      jobTruncated: truncatedJob.length,
-      resumeOriginal: resume.length,
-      resumeTruncated: truncatedResume.length,
-      estimatedTokens: Math.ceil((truncatedJob.length + truncatedResume.length) / 4)
-    });
+    // 4. Construct professional ATS optimization prompt
+    const prompt = `You are an expert Executive Resume Consultant and ATS (Applicant Tracking System) Specialist.
 
-    // Optimized, concise prompt to reduce token usage
-    const prompt = `Tailor this resume for the job. Highlight relevant skills and experience. Keep the same format.
+Your task is to tailor the candidate's resume to match the target job description while maintaining 100% factual accuracy.
 
-Job: ${truncatedJob}
+CRITICAL INSTRUCTIONS:
+1. PRESERVE FACTUAL ACCURACY: Keep all candidate names, dates, companies, degrees, and core career chronology from the original resume. Do not invent false companies or qualifications.
+2. ATS OPTIMIZATION: Re-phrase bullet points to emphasize relevant skills, accomplishments, and keywords found in the job description using strong action verbs and quantified impact (metrics/percentages) where applicable.
+3. PROFESSIONAL STRUCTURE: Format the output cleanly in standard GitHub Markdown:
+   - # [Candidate Full Name]
+   - Contact Info (Email | Phone | Location | Links)
+   - ## Professional Summary (2-3 punchy lines tailored to the role)
+   - ## Core Competencies & Skills (categorized list)
+   - ## Professional Experience (Job Title | Company | Dates with bullet points)
+   - ## Education & Certifications
+   - ## Key Projects (if applicable)
+4. OUTPUT FORMAT: Output ONLY the tailored resume text in markdown. Do NOT enclose the entire response in extra \`\`\`markdown code fences.
 
-Resume: ${truncatedResume}
+---
+TARGET JOB DESCRIPTION:
+${trimmedJob}
 
-Tailored Resume:`;
+---
+CANDIDATE RESUME:
+${trimmedResume}
 
-    // Use a valid Gemini model name
-    const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
-    
-    // Retry logic with exponential backoff for rate limits
-    let result;
-    let lastError;
-    const maxRetries = 3;
-    const baseDelay = 3000; // 3 seconds
-    
-    for (let attempt = 0; attempt < maxRetries; attempt++) {
+---
+TAILORED RESUME:`;
+
+    const genAI = new GoogleGenerativeAI(apiKey);
+
+    // List of models to try in order of preference
+    const candidateModels = ['gemini-2.5-flash', 'gemini-1.5-flash', 'gemini-2.0-flash'];
+    let lastError: Error | null = null;
+    let generatedText: string | null = null;
+
+    for (const modelName of candidateModels) {
       try {
-        result = await model.generateContent(prompt);
-        break; // Success, exit retry loop
-      } catch (error) {
-        const err = error as Error;
-        lastError = err;
-        
-        // Check if it's a rate limit error (429)
-        if (err.message?.includes('429') || err.message?.includes('quota') || err.message?.includes('rate')) {
-          if (attempt < maxRetries - 1) {
-            // Calculate exponential backoff delay
-            const delay = baseDelay * Math.pow(2, attempt);
-            console.log(`⏳ Rate limit hit. Retrying in ${delay}ms (attempt ${attempt + 1}/${maxRetries})...`);
-            await new Promise(resolve => setTimeout(resolve, delay));
-            continue; // Retry
-          } else {
-            // Last attempt failed
-            throw new Error('Rate limit exceeded. Please wait a moment and try again. Free tier has usage limits.');
+        const model = genAI.getGenerativeModel({ model: modelName });
+        const result = await model.generateContent(prompt);
+        const response = result.response;
+        const text = response.text();
+
+        if (text && text.trim()) {
+          // Clean any surrounding markdown code blocks if the model wrapped it
+          let cleaned = text.trim();
+          if (cleaned.startsWith('```markdown')) {
+            cleaned = cleaned.replace(/^```markdown\s*/, '').replace(/```$/, '').trim();
+          } else if (cleaned.startsWith('```')) {
+            cleaned = cleaned.replace(/^```\s*/, '').replace(/```$/, '').trim();
           }
-        } else {
-          // Not a rate limit error, throw immediately
-          throw err;
+
+          generatedText = cleaned;
+          break;
         }
+      } catch (err) {
+        lastError = err as Error;
+        console.warn(`⚠️ Model ${modelName} failed, trying fallback:`, lastError.message);
       }
     }
-    
-    if (!result) {
-      throw lastError || new Error('Failed to generate content');
-    }
-    
-    const text = result.response.text();
 
-    return NextResponse.json({ result: text });
+    if (!generatedText) {
+      throw lastError || new Error('Failed to generate tailored resume content.');
+    }
+
+    return NextResponse.json({ result: generatedText });
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-    
-    // Handle rate limit errors specifically
-    const lowerCaseMessage = errorMessage.toLowerCase();
-    if (lowerCaseMessage.includes('429') || lowerCaseMessage.includes('quota') || lowerCaseMessage.includes('rate limit')) {
-      console.warn('⚠️ API Warning: Rate limit exhausted, returning 429 gracefully.');
+    const lower = errorMessage.toLowerCase();
+
+    if (lower.includes('429') || lower.includes('quota') || lower.includes('rate limit')) {
+      console.warn('⚠️ Rate limit exceeded on Gemini API');
       return NextResponse.json(
-        { 
-          error: 'Rate limit exceeded', 
-          details: 'You\'ve exceeded the free tier quota. Please wait a few minutes and try again, or consider upgrading your API plan.',
-          retryAfter: 60 // Suggest waiting 60 seconds
+        {
+          error: 'Rate Limit Exceeded',
+          details: 'The AI service free tier quota was temporarily exceeded. Please wait a minute and try again.',
+          retryAfter: 60,
         },
         { status: 429 }
       );
     }
-    
-    console.error('API Error:', error);
+
+    console.error('❌ Error in /api/tailor:', error);
     return NextResponse.json(
-      { error: 'Something went wrong', details: errorMessage },
+      {
+        error: 'Failed to tailor resume',
+        details: errorMessage,
+      },
       { status: 500 }
     );
   }

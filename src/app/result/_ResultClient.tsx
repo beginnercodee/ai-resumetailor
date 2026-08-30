@@ -1,130 +1,126 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState, useCallback } from "react";
 import ResultContent from "./result-content";
 import confetti from "canvas-confetti";
+import { getJobFromStorage, getResumeFromStorage, saveJobToStorage, saveResumeToStorage } from "@/lib/storage";
 
 export default function ResultClient() {
-  const searchParams = useSearchParams();
-  const dataKey = searchParams.get("key");
-  const jobParam = searchParams.get("job");
-  const resumeParam = searchParams.get("resume");
+  const router = useRouter();
+
+  // 1. Resolve inputs on initial render
+  const [inputs] = useState<{ job: string; resume: string }>(() => {
+    if (typeof window === "undefined") return { job: "", resume: "" };
+    let job = getJobFromStorage();
+    let resume = getResumeFromStorage();
+
+    const searchParams = new URLSearchParams(window.location.search);
+    if (!job) {
+      const urlJob = searchParams.get("job");
+      if (urlJob) {
+        job = urlJob;
+        saveJobToStorage(urlJob);
+      }
+    }
+
+    if (!resume) {
+      const urlResume = searchParams.get("resume");
+      if (urlResume) {
+        resume = urlResume;
+        saveResumeToStorage(urlResume);
+      }
+    }
+
+    return { job, resume };
+  });
+
+  const initialError = !inputs.resume.trim()
+    ? "Resume content was not found. Please go back to Step 1 and upload or paste your resume."
+    : !inputs.job.trim()
+    ? "Job description was not found. Please go back to Step 2 and provide the target job description."
+    : null;
 
   const [result, setResult] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initialError);
+  const [error, setError] = useState<string | null>(initialError);
 
-  useEffect(() => {
-    let isMounted = true;
-    const abortController = new AbortController();
+  const fetchTailoredResume = useCallback(async (signal?: AbortSignal) => {
+    if (!inputs.job.trim() || !inputs.resume.trim()) return;
 
-    const processAndGenerate = async () => {
-      let resolvedJob: string | null = null;
-      let resolvedResume: string | null = null;
+    try {
+      const response = await fetch("/api/tailor", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ job: inputs.job, resume: inputs.resume }),
+        signal,
+      });
 
-      if (dataKey) {
-        try {
-          const storedData = sessionStorage.getItem(dataKey);
-          if (storedData) {
-            const parsed = JSON.parse(storedData);
-            resolvedJob = parsed.job || null;
-            resolvedResume = parsed.resume || null;
+      const data = await response.json().catch(() => ({}));
 
-            setTimeout(() => {
-              try {
-                sessionStorage.removeItem(dataKey);
-              } catch (e) {
-                console.warn("Failed to clean up sessionStorage:", e);
-              }
-            }, 500);
-          } else {
-            if (isMounted) {
-              setResult("❌ Error: Resume data not found. Please go back and try again.");
-              setLoading(false);
-            }
-            return;
-          }
-        } catch (error) {
-          console.error("Failed to read from sessionStorage:", error);
-          if (isMounted) {
-            setResult("❌ Error: Failed to load resume data. Please go back and try again.");
-            setLoading(false);
-          }
-          return;
+      if (!response.ok) {
+        if (response.status === 429) {
+          throw new Error(
+            data.details || "AI rate limit reached. Please wait a minute and try again."
+          );
         }
-      } else {
-        resolvedJob = jobParam;
-        resolvedResume = resumeParam;
+        throw new Error(data.details || data.error || `Server error (${response.status})`);
       }
 
-      if (!resolvedJob || !resolvedResume || resolvedJob.trim() === "" || resolvedResume.trim() === "") {
-        if (isMounted) {
-          setResult("❌ Error: Missing job description or resume. Please go back and try again.");
-          setLoading(false);
-        }
+      const tailoredText = data.result || "";
+      if (!tailoredText.trim()) {
+        throw new Error("The AI returned an empty response. Please try again.");
+      }
+
+      setResult(tailoredText);
+      setError(null);
+
+      // Trigger celebration confetti on genuine success
+      try {
+        confetti({
+          particleCount: 120,
+          spread: 80,
+          origin: { y: 0.6 },
+        });
+      } catch (confettiErr) {
+        console.warn("Confetti animation bypassed:", confettiErr);
+      }
+    } catch (err) {
+      if (err instanceof Error && err.name === "AbortError") {
         return;
       }
+      console.error("Error tailoring resume:", err);
+      setError(err instanceof Error ? err.message : "Failed to generate tailored resume.");
+    } finally {
+      setLoading(false);
+    }
+  }, [inputs.job, inputs.resume]);
 
-      if (!isMounted) return;
-      setLoading(true);
+  useEffect(() => {
+    if (initialError) return;
 
-      try {
-        const response = await fetch("/api/tailor", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ job: resolvedJob, resume: resolvedResume }),
-          signal: abortController.signal,
-        });
-
-        if (!isMounted) return;
-
-        if (!response.ok) {
-          const errorData = await response.json().catch(() => ({}));
-          if (response.status === 429) {
-            throw new Error(
-              errorData.error ||
-              `⏳ Rate limit exceeded. The free tier has usage limits. Please wait a few minutes and try again. ${errorData.details || ''}`
-            );
-          }
-          throw new Error(errorData.error || errorData.details || `API error: ${response.status}`);
-        }
-
-        const data = await response.json();
-        if (!isMounted) return;
-
-        const tailored = data.result || "No result found";
-        setResult(tailored);
-
-        if (tailored && tailored !== "No result found" && !tailored.startsWith("❌")) {
-          confetti({
-            particleCount: 120,
-            spread: 80,
-            origin: { y: 0.6 },
-          });
-        }
-      } catch (err) {
-        if (err instanceof Error && err.name === "AbortError") {
-          return;
-        }
-        if (isMounted) {
-          console.error("❌ Client error calling /api/tailor:", err);
-          const errorMessage = err instanceof Error ? err.message : "Unknown error";
-          setResult(`❌ Error generating resume: ${errorMessage}`);
-        }
-      } finally {
-        if (isMounted) {
-          setLoading(false);
-        }
-      }
-    };
-
-    processAndGenerate();
+    const controller = new AbortController();
+    void fetchTailoredResume(controller.signal);
 
     return () => {
-      isMounted = false;
-      abortController.abort();
+      controller.abort();
     };
-  }, [dataKey, jobParam, resumeParam]);
+  }, [initialError, fetchTailoredResume]);
 
-  return <ResultContent result={result} loading={loading} />;
+  const handleRetry = () => {
+    setLoading(true);
+    setError(null);
+    void fetchTailoredResume();
+  };
+
+  return (
+    <ResultContent
+      result={result}
+      loading={loading}
+      error={error}
+      onRetry={handleRetry}
+      onEditJob={() => router.push("/job")}
+      onEditResume={() => router.push("/resume")}
+    />
+  );
 }

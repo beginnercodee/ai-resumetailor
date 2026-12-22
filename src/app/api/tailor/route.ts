@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { GoogleGenerativeAI } from '@google/generative-ai';
+import { resolveSampleRequest } from '@/lib/demo-policy';
 
 // Runtime configuration
 export const runtime = 'nodejs';
@@ -7,19 +8,18 @@ export const dynamic = 'force-dynamic';
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json().catch(() => ({}));
-    const { job, resume } = body;
-
-    // 1. Validate required fields
-    if (!job || !resume || typeof job !== 'string' || typeof resume !== 'string' || !job.trim() || !resume.trim()) {
+    const body: unknown = await req.json().catch(() => null);
+    const sample = resolveSampleRequest(body);
+    if (!sample) {
       return NextResponse.json(
         {
-          error: 'Bad Request',
-          details: 'Both job description and resume content are required.',
+          error: 'Sample only',
+          details: 'This public demo accepts a built-in sample selection only. Please do not submit real resumes or job descriptions.',
         },
         { status: 400 }
       );
     }
+    const { resume, jobDescription: job } = sample;
 
     // 2. Validate API key
     const apiKey = process.env.GOOGLE_API_KEY;
@@ -103,7 +103,7 @@ TAILORED RESUME:`;
         }
       } catch (err) {
         lastError = err as Error;
-        console.warn(`⚠️ Model ${modelName} failed, trying fallback:`, lastError.message);
+        console.warn(`Model ${modelName} failed; trying fallback.`);
       }
     }
 
@@ -121,18 +121,18 @@ TAILORED RESUME:`;
       return NextResponse.json(
         {
           error: 'Rate Limit Exceeded',
-          details: 'The AI service free tier quota was temporarily exceeded. Please wait a minute and try again.',
+          details: 'The AI service quota was temporarily exceeded. Please wait and try again.',
           retryAfter: 60,
         },
         { status: 429 }
       );
     }
 
-    console.error('❌ Error in /api/tailor:', error);
+    console.error('Error in /api/tailor.');
     return NextResponse.json(
       {
         error: 'Failed to tailor resume',
-        details: errorMessage,
+        details: 'The AI service could not complete the sample. Please try again.',
       },
       { status: 500 }
     );

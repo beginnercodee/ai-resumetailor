@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { CheckCircle2, FileText, Briefcase, Sparkles } from "lucide-react";
 
 interface StepProgressProps {
@@ -8,8 +7,8 @@ interface StepProgressProps {
 }
 
 const STEPS = [
-  { step: 1, label: "Resume", icon: FileText, href: "/resume" },
-  { step: 2, label: "Job Description", icon: Briefcase, href: "/job" },
+  { step: 1, label: "Sample Resume", icon: FileText, href: "/resume" },
+  { step: 2, label: "Review Sample", icon: Briefcase, href: "/job" },
   { step: 3, label: "Tailored Result", icon: Sparkles, href: "/result" },
 ];
 

@@ -28,7 +28,7 @@
   - [🤖 Multi-Tier Gemini AI Engine & Prompt Architecture](#-multi-tier-gemini-ai-engine--prompt-architecture)
   - [📄 Client-Side PDF Parsing & Document Ingestion](#-client-side-pdf-parsing--document-ingestion)
   - [🎨 Dual-Engine High-Fidelity PDF Generation](#-dual-engine-high-fidelity-pdf-generation)
-  - [🛡️ Anti-Truncation Client Storage Pipeline](#️-anti-truncation-client-storage-pipeline)
+  - [🛡️ Sample-only Public Demo](#️-sample-only-public-demo)
   - [⚡ Sensory Micro-Interactions & UI/UX Polish](#-sensory-micro-interactions--uiux-polish)
 - [🏗️ Architecture & Data Flow](#️-architecture--data-flow)
 - [🛠️ Tech Stack Matrix](#️-tech-stack-matrix)
@@ -50,7 +50,7 @@
 > **API Key Requirements**: This application requires a valid Google Gemini API Key (`GOOGLE_API_KEY`). The engine executes requests against `gemini-2.5-flash` with automatic fallback cascade to `gemini-1.5-flash` and `gemini-2.0-flash` to safeguard against rate limits (`HTTP 429`) and model quotas on the free tier.
 
 > [!NOTE]
-> **Privacy-First Architecture**: Resume text and job descriptions are stored exclusively in client-side `sessionStorage`. No candidate resumes, personal identifiers, or job postings are persisted to a central database or external storage bucket.
+> **Public demo privacy:** Only built-in fictional sample IDs are accepted by the tailoring API. The server resolves the sample and sends its resume and job-description text to Google Gemini. Generated sample text is sent to the server for PDF generation. The underlying PDF editor extracts text in the browser but is not exposed in this public demo. Do not upload personal information. Real-input mode remains disabled until privacy, retention, and API-tier requirements are verified.
 
 ---
 
@@ -77,7 +77,7 @@ Modern Applicant Tracking Systems (ATS) automatically filter out up to 75% of qu
 - **Safety Character Bounds**: Pre-truncation safety limits (`MAX_JOB_CHARS = 4000`, `MAX_RESUME_CHARS = 6000`) protect token context budgets and prevent payload denial-of-service.
 - **Rate-Limit Resilience**: Specific catch handlers capture HTTP 429 responses and return formatted retry guidance.
 
-### 📄 Client-Side PDF Parsing & Document Ingestion
+### 📄 Client-Side PDF Parsing & Document Ingestion (editor retained; not exposed in the public demo)
 - **In-Browser PDF.js Worker**: Parses raw `.pdf` files client-side using dynamically imported PDF.js workers (`pdfjs-dist`), extracting multi-page text streams without uploading unvetted binaries to the server.
 - **Drag-and-Drop Dropzone**: Interactive dropzone with live visual feedback, drag state indicators, and file validation.
 - **Live Monospace Text Editor**: Integrated character/word counter with real-time editing capability.
@@ -90,9 +90,9 @@ Modern Applicant Tracking Systems (ATS) automatically filter out up to 75% of qu
   - Dynamic page numbering footer on every generated page (`Page X of Y • AI Resume Tailor`).
 - **Secondary Client-Side HTML-to-PDF Fallback**: Employs `html2pdf.js` with `html2canvas` rendering if network conditions interrupt backend stream responses.
 
-### 🛡️ Anti-Truncation Client Storage Pipeline
-- **SessionStorage Abstraction** (`src/lib/storage.ts`): Resolves the HTTP 414 (*URI Too Long*) issue caused by passing large resume payloads via URL search parameters.
-- **Bi-Directional Hydration**: Automatically syncs state between URL query params (for shareable links) and `sessionStorage` (for heavy payloads).
+### 🛡️ Sample-only Public Demo
+- The browser shares only a known sample ID; the server rejects unknown IDs and requests containing custom fields.
+- Resume and job text are resolved from bundled fictional samples. Legacy URL text and session storage are not read or submitted by the public flow.
 
 ### ⚡ Sensory Micro-Interactions & UI/UX Polish
 - **Celebration Confetti**: Triggers `canvas-confetti` particle explosions on successful tailoring completions.
@@ -109,28 +109,14 @@ sequenceDiagram
     autonumber
     actor User as 👤 Candidate / User
     participant UI as 💻 Next.js Client (App Router)
-    participant Storage as 🗄️ Browser SessionStorage
-    participant Worker as 📄 PDF.js Web Worker
     participant TailorAPI as ⚡ /api/tailor (Node.js)
     participant Gemini as 🧠 Google Gemini AI Cascade
     participant PdfAPI as 🖨️ /api/generate-pdf (jsPDF)
 
-    %% Step 1: Input Ingestion
-    User->>UI: Upload PDF or Paste Resume Text
-    alt PDF File Uploaded
-        UI->>Worker: Parse PDF Binary via PDF.js
-        Worker-->>UI: Extracted Text Content
-    end
-    UI->>Storage: saveResumeToStorage(resumeText)
-    
-    %% Step 2: Job Description
-    User->>UI: Input Target Job Description
-    UI->>Storage: saveJobToStorage(jobDesc)
-    UI->>UI: Navigate to /result
-
-    %% Step 3: AI Processing
-    UI->>TailorAPI: POST { job, resume } (JSON)
-    Note over TailorAPI: Validate inputs & sanitize token size
+    User->>UI: Choose built-in fictional sample
+    UI->>UI: Review sample and data-processing notice
+    UI->>TailorAPI: POST { sampleId } (JSON)
+    Note over TailorAPI: Resolve known sample ID; reject custom inputs
     TailorAPI->>Gemini: Request ATS Optimization (gemini-2.5-flash)
     alt Model 1 Fails (429 / Quota)
         TailorAPI->>Gemini: Fallback to gemini-1.5-flash / gemini-2.0-flash
@@ -337,3 +323,7 @@ This project is open-source and licensed under the **[MIT License](LICENSE)**. F
 <div align="center">
   <sub>Built with ❤️ by <a href="https://github.com/beginnercodee">Jamal Nadeem</a> using Next.js 16, React 19, and Google Gemini.</sub>
 </div>
+
+### Privacy regression tests
+
+Run `node --test tests/demo-privacy.test.mjs` (Node 24+). The actual tailoring route is tested with a mocked Gemini client; the tests never send a real CV or call Gemini.

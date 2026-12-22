@@ -1,3 +1,4 @@
+// Fictional sample data; example.com and reserved 555-01xx contacts only.
 export interface SampleProfile {
   id: string;
   role: string;
@@ -11,8 +12,8 @@ export const SAMPLE_PROFILES: SampleProfile[] = [
     id: 'fullstack-dev',
     role: 'Senior Full-Stack Engineer',
     category: 'Engineering',
-    resume: `Alex Chen
-San Francisco, CA | alex.chen@example.com | (555) 234-5678 | linkedin.com/in/alexchen-dev | github.com/alexchen-dev
+    resume: `Alex Demo
+San Francisco, CA | alex.chen@example.com | (202) 555-0101 | example.com/alex
 
 PROFESSIONAL SUMMARY
 Results-driven Full-Stack Software Engineer with 5+ years of experience building scalable web applications, microservices, and distributed cloud systems. Specialized in TypeScript, React, Next.js, Node.js, PostgreSQL, and AWS. Demonstrated track record of improving system performance by 40% and mentoring junior developers.
@@ -37,10 +38,10 @@ Full-Stack Developer | Apex Software Labs | 2020 - 2022
 - Integrated Stripe, PayPal, and SendGrid webhook integrations with comprehensive error recovery and idempotency checks.
 
 EDUCATION
-Bachelor of Science in Computer Science | University of California, Berkeley | 2016 - 2020
+Bachelor of Science in Computer Science | Example Institute of Technology | 2016 - 2020
 
 PROJECTS
-- DevPulse AI (github.com/alexchen-dev/devpulse): An open-source AI developer workflow companion built with Next.js, Tailwind, and OpenAI API. (1,200+ GitHub Stars)
+- DevPulse AI (example.com/devpulse): An open-source AI developer workflow companion built with Next.js, Tailwind, and OpenAI API. (1,200+ GitHub Stars)
 - Distributed Task Runner: Go & Redis based distributed task orchestration engine.`,
     jobDescription: `Position: Senior Full-Stack Engineer
 Company: CloudScale Technologies
@@ -67,8 +68,8 @@ Requirements:
     id: 'product-designer',
     role: 'Product Designer (UI/UX)',
     category: 'Design',
-    resume: `Maya Lin
-New York, NY | maya.lin@example.com | (555) 789-0123 | mayalin.design | linkedin.com/in/mayalindesign
+    resume: `Maya Demo
+New York, NY | maya.lin@example.com | (202) 555-0102 | example.com/maya
 
 SUMMARY
 Creative and detail-oriented Lead Product Designer with 6 years of experience crafting intuitive digital experiences, design systems, and mobile/web applications. Proven history of increasing product onboarding conversion by 35% through user-centered research, rapid prototyping, and cross-functional leadership.
@@ -90,7 +91,7 @@ UX/UI Designer | PixelCraft Studio | 2019 - 2022
 - Collaborated closely with frontend developers to ensure pixel-perfect implementation and WCAG AA accessibility compliance.
 
 EDUCATION
-B.F.A. in Interaction Design | School of Visual Arts (SVA), New York | 2015 - 2019`,
+B.F.A. in Interaction Design | Example School of Design | 2015 - 2019`,
     jobDescription: `Position: Senior UI/UX Product Designer
 Company: Nova Growth Studio
 Location: Hybrid / New York

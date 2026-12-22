@@ -14,18 +14,18 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "AI Resume Tailor | Optimize Your Job App",
-  description: "Instantly tailor your resume for any job description using advanced AI to highlight your most relevant skills and experience.",
+  description: "Explore AI resume tailoring using fictional built-in samples.",
   keywords: ["AI resume", "resume builder", "career tools", "job application", "resume optimizer"],
   openGraph: {
     title: "AI Resume Tailor",
-    description: "Instantly tailor your resume for any job description using advanced AI.",
+    description: "Explore AI resume tailoring using fictional built-in samples.",
     type: "website",
     locale: "en_US",
   },
   twitter: {
     card: "summary_large_image",
     title: "AI Resume Tailor",
-    description: "Instantly tailor your resume for any job description using advanced AI.",
+    description: "Explore AI resume tailoring using fictional built-in samples.",
   },
 };
 

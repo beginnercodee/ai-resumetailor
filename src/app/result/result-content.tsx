@@ -136,7 +136,7 @@ export default function ResultContent({
 
             <div className="space-y-2 max-w-md">
               <h2 className="text-2xl font-bold text-white">
-                Tailoring Your Resume...
+                Tailoring the Fictional Resume...
               </h2>
               <p className="text-sm text-gray-300">
                 Our AI is analyzing keywords, rephrasing impact bullets, and aligning your experience to the target role.
@@ -183,7 +183,7 @@ export default function ResultContent({
                 className="px-5 py-2.5 rounded-xl border-white/20 text-gray-200 hover:bg-white/10 flex items-center gap-2"
               >
                 <FileEdit className="w-4 h-4" />
-                <span>Edit Job Description</span>
+                <span>Choose a Sample Job</span>
               </Button>
 
               <Button
@@ -192,7 +192,7 @@ export default function ResultContent({
                 className="px-5 py-2.5 rounded-xl border-white/20 text-gray-200 hover:bg-white/10 flex items-center gap-2"
               >
                 <ArrowLeft className="w-4 h-4" />
-                <span>Back to Step 1</span>
+                <span>Choose a Sample Resume</span>
               </Button>
             </div>
           </div>
@@ -205,7 +205,7 @@ export default function ResultContent({
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
               <div>
                 <h2 className="text-2xl sm:text-3xl font-extrabold text-white flex items-center gap-2">
-                  <span>🎯 Tailored Resume</span>
+                  <span>🎯 Tailored Fictional Resume</span>
                 </h2>
                 <p className="text-xs sm:text-sm text-emerald-400 mt-1 flex items-center gap-1.5">
                   <Check className="w-4 h-4" /> ATS-optimized & ready to apply
@@ -316,7 +316,7 @@ export default function ResultContent({
                   className="rounded-xl border-white/20 text-gray-300 hover:bg-white/10 hover:text-white text-xs sm:text-sm flex items-center gap-1.5"
                 >
                   <FileEdit className="w-3.5 h-3.5" />
-                  <span>Tweak Job Description</span>
+                  <span>Choose a Sample Job</span>
                 </Button>
 
                 <Button
@@ -326,7 +326,7 @@ export default function ResultContent({
                   className="rounded-xl border-white/20 text-gray-300 hover:bg-white/10 hover:text-white text-xs sm:text-sm flex items-center gap-1.5"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
-                  <span>Edit Resume</span>
+                  <span>Choose a Sample Resume</span>
                 </Button>
               </div>
 
@@ -337,7 +337,7 @@ export default function ResultContent({
                 className="rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm flex items-center gap-1.5"
               >
                 <Sparkles className="w-3.5 h-3.5 text-blue-400" />
-                <span>Tailor Another Resume</span>
+                <span>Try Another Sample</span>
               </Button>
             </div>
           </>

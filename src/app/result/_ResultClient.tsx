@@ -1,58 +1,29 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, useCallback } from "react";
 import ResultContent from "./result-content";
 import confetti from "canvas-confetti";
-import { getJobFromStorage, getResumeFromStorage, saveJobToStorage, saveResumeToStorage } from "@/lib/storage";
+import { findSample } from "@/lib/demo-policy";
 
 export default function ResultClient() {
   const router = useRouter();
 
-  // 1. Resolve inputs on initial render
-  const [inputs] = useState<{ job: string; resume: string }>(() => {
-    if (typeof window === "undefined") return { job: "", resume: "" };
-    let job = getJobFromStorage();
-    let resume = getResumeFromStorage();
-
-    const searchParams = new URLSearchParams(window.location.search);
-    if (!job) {
-      const urlJob = searchParams.get("job");
-      if (urlJob) {
-        job = urlJob;
-        saveJobToStorage(urlJob);
-      }
-    }
-
-    if (!resume) {
-      const urlResume = searchParams.get("resume");
-      if (urlResume) {
-        resume = urlResume;
-        saveResumeToStorage(urlResume);
-      }
-    }
-
-    return { job, resume };
-  });
-
-  const initialError = !inputs.resume.trim()
-    ? "Resume content was not found. Please go back to Step 1 and upload or paste your resume."
-    : !inputs.job.trim()
-    ? "Job description was not found. Please go back to Step 2 and provide the target job description."
-    : null;
+  const sampleId = findSample(useSearchParams().get("sample"))?.id;
+  const initialError = sampleId ? null : "Choose a built-in fictional sample to continue.";
 
   const [result, setResult] = useState("");
   const [loading, setLoading] = useState(!initialError);
   const [error, setError] = useState<string | null>(initialError);
 
   const fetchTailoredResume = useCallback(async (signal?: AbortSignal) => {
-    if (!inputs.job.trim() || !inputs.resume.trim()) return;
+    if (!sampleId) return;
 
     try {
       const response = await fetch("/api/tailor", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ job: inputs.job, resume: inputs.resume }),
+        body: JSON.stringify({ sampleId }),
         signal,
       });
 
@@ -94,7 +65,7 @@ export default function ResultClient() {
     } finally {
       setLoading(false);
     }
-  }, [inputs.job, inputs.resume]);
+  }, [sampleId]);
 
   useEffect(() => {
     if (initialError) return;
@@ -108,6 +79,7 @@ export default function ResultClient() {
   }, [initialError, fetchTailoredResume]);
 
   const handleRetry = () => {
+    if (!sampleId) { router.push("/resume"); return; }
     setLoading(true);
     setError(null);
     void fetchTailoredResume();
@@ -119,7 +91,7 @@ export default function ResultClient() {
       loading={loading}
       error={error}
       onRetry={handleRetry}
-      onEditJob={() => router.push("/job")}
+      onEditJob={() => router.push(sampleId ? `/job?sample=${encodeURIComponent(sampleId)}` : "/job")}
       onEditResume={() => router.push("/resume")}
     />
   );

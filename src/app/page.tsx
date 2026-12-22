@@ -5,16 +5,13 @@ import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { Sparkles, ArrowRight, ShieldCheck, FileCheck, Zap, Download } from "lucide-react";
 import { SAMPLE_PROFILES } from "@/lib/sample-data";
-import { saveResumeToStorage, saveJobToStorage } from "@/lib/storage";
 
 export default function HomePage() {
   const router = useRouter();
 
   const handleLaunchDemo = (profileIndex = 0) => {
     const profile = SAMPLE_PROFILES[profileIndex] || SAMPLE_PROFILES[0];
-    saveResumeToStorage(profile.resume);
-    saveJobToStorage(profile.jobDescription);
-    router.push("/job");
+    router.push(`/job?sample=${encodeURIComponent(profile.id)}`);
   };
 
   return (
@@ -36,7 +33,7 @@ export default function HomePage() {
           size="sm"
           className="border-white/20 bg-white/5 hover:bg-white/10 text-white rounded-xl text-xs sm:text-sm"
         >
-          Start Building
+          Choose a Sample
         </Button>
       </header>
 
@@ -64,7 +61,7 @@ export default function HomePage() {
 
           {/* Subtitle */}
           <p className="text-base sm:text-xl text-gray-300 max-w-2xl mx-auto leading-relaxed">
-            Instantly align your skills, experience, and accomplishments with any job description. Export clean, ATS-friendly resumes in formatted PDF.
+            Explore AI resume tailoring with fictional resumes and job descriptions. This public demo does not accept real CVs or custom job postings.
           </p>
 
           {/* Primary Action Buttons */}
@@ -73,7 +70,7 @@ export default function HomePage() {
               onClick={() => router.push("/resume")}
               className="w-full sm:w-auto text-base px-8 py-6 rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white font-semibold shadow-xl shadow-blue-500/30 transition-all hover:scale-105 active:scale-95 flex items-center justify-center gap-2"
             >
-              <span>Tailor My Resume</span>
+              <span>Choose a Sample Resume</span>
               <ArrowRight className="w-5 h-5" />
             </Button>
 
@@ -108,9 +105,9 @@ export default function HomePage() {
             <div className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
               <FileCheck className="w-5 h-5" />
             </div>
-            <h3 className="font-bold text-white text-base">PDF & Text Extraction</h3>
+            <h3 className="font-bold text-white text-base">PDF & Text Handling</h3>
             <p className="text-xs text-gray-400 leading-relaxed">
-              Client-side PDF text extraction and instant copy-to-clipboard markdown formatting.
+              The underlying editor extracts PDF text in the browser. This public demo uses built-in fictional examples only.
             </p>
           </div>
 
@@ -131,7 +128,7 @@ export default function HomePage() {
         <span>© {new Date().getFullYear()} ResumeTailor AI. Designed for modern careers.</span>
         <div className="flex items-center gap-4 text-gray-400">
           <span className="flex items-center gap-1.5">
-            <ShieldCheck className="w-4 h-4 text-emerald-400" /> 100% Client-Side Privacy
+            <ShieldCheck className="w-4 h-4 text-emerald-400" /> Fictional-data demo · AI processing via Gemini
           </span>
         </div>
       </footer>
